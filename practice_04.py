@@ -14,13 +14,15 @@ def close_panel(raw):
     输出行是日期、列是股票，两轴升序。保留缺失值，不能用 0 补价格。
     """
     # TODO 1 将股票代码从索引移到列。
-    return None
+    close = raw["$close"]
+    panel = close.unstack("instrument")
+    return panel.sort_index(axis = 0).sort_index(axis = 1)
 
 
 def momentum(close, days):
     """计算从 t-days 收盘到 t 收盘的涨幅，放在 t 行。"""
     # TODO 2 两端任一价格缺失时保留 NaN。
-    return None
+    return close / close.shift(days) - 1
 
 
 def forward_return(close):
@@ -28,7 +30,9 @@ def forward_return(close):
     例如周二收盘 100，周三收盘 103，周一行应填 0.03。
     """
     # TODO 3 未来价格仅用于评价，最后两行应为空。
-    return None
+    buy = close.shift(-1)
+    sell = close.shift(-2)
+    return sell / buy - 1
 
 
 def load_quotes():
@@ -63,6 +67,7 @@ def main():
     close.columns.name = "instrument"
     raw = close.stack().swaplevel().sort_index(ascending=False).to_frame("$close")
     print("小样本输入（前 5 行）\n", raw.head())
+    print(raw["$close"])
     if not check(1, close_panel(raw), close):
         return
     past = pd.DataFrame({"A": [None, None, .375, -.12, .2],
