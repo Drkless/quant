@@ -31,7 +31,7 @@ def forward_return(prices, days):
     # 则周一这一行填 0.03。忽略费用，缺少未来价格时保留 NaN。
     buy_price = prices["Open"].shift(-1)
     sold_price = prices["Close"].shift(-days)
-    return (sold_price - buy_price) / 1
+    return (sold_price - buy_price) / buy_price
 
 
 def check(result, expected, step, hint):

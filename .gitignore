@@ -23,3 +23,5 @@ build/*
 
 .venv/
 reference_projects/
+qlib_data/
+mlruns/
