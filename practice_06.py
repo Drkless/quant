@@ -3,9 +3,21 @@
 运行练习  .\.venv\Scripts\python.exe -X utf8 practice_06.py
 直接演示  .\.venv\Scripts\python.exe -X utf8 practice_06.py --demo
 
-每次把一个 return None 换成你的计算代码，再运行练习。
-沿用 05 的决定，按过去 5 日涨幅分组，买最弱的 G1。
-先研究 2019，再固定规则看 2020 已有数据。基准为同一股票池等权组合。
+假设你有 100 万元，每天都想把钱平均投给过去 5 个交易日涨幅最低的那组股票。
+每天名单可能变化，买入和卖出都要交手续费。扣完费用，这个策略还赚钱吗？
+
+练习 05 的 assign_groups 已经负责分组。它每天把有数据的股票按过去 5 日
+涨幅从低到高分成五组。G 是 Group（组）的缩写，G1 最弱，G5 最强。
+例如有 100 只有效股票时，涨幅排名最低的 20 只属于 G1。
+
+你只需要完成三个函数。每做完一步，就替换对应的 return None 并运行练习。
+  1. target_weights  根据分组，决定每只股票应该占总资金的多少。
+  2. turnover        比较相邻两天的持仓，算出有多少资金需要换仓。
+  3. net_return      从当天的毛收益率中扣掉买卖手续费。
+
+程序先用下面的四天小例子检查答案。全部通过后，再用沪深 300 成分股数据回测。
+回测中，当天收盘后确定名单，下一个交易日收盘调仓，再持有一个交易日。
+先看 2019 年，再用同样的规则看 2020 年已有数据，并与所有有效股票等权持有的结果比较。
 """
 import argparse
 from pathlib import Path
@@ -17,31 +29,78 @@ from practice_05 import assign_groups
 
 
 def target_weights(groups):
-    print(groups.head())
-    """输入日期 × 股票的分组表，返回同形状的目标权重表。
-    每天只买 G1，资金平分。两只各 0.5，其他股票为 0。
-    没有 G1 时全部为 0。只能使用当天分组。
+    """第 1 步：看当天的分组表，决定每只股票分多少钱。
+
+    输入 groups 是一张 pandas DataFrame。每行代表一天，每列代表一只股票。
+    格子里的数字是组号，1 代表 G1，2 代表 G2，依此类推。NaN 表示未分组。
+    运行时打印的是下面这张输入表。小例子直接指定组号，只测试如何分配资金。
+
+                 A  B  C  D  E  F    G
+    第一天       1  1  1  1  1  2  NaN
+    第二天       1  1  2  2  1  1    1
+    第三天       1  1  2  2  1  1    1
+    第四天       2  2  2  2  2  2    2
+
+    返回一张行列标签和顺序都不变的 DataFrame，把组号换成目标权重。
+    权重表示一只股票占总资金的比例。第一天 A 到 E 都是 G1，平分 100 万元，
+    每只分到 20 万元，所以 A 的输入是组号 1，输出是权重 0.2（20%）。
+
+                 A    B    C    D    E    F    G
+    第一天     0.2  0.2  0.2  0.2  0.2    0    0
+    第二天     0.2  0.2    0    0  0.2  0.2  0.2
+    第三天     0.2  0.2    0    0  0.2  0.2  0.2
+    第四天       0    0    0    0    0    0    0
+
+    每行只看当天的组号。有几只 G1 就平分成几份，其他股票和未分组股票都填 0。
+    如果当天没有 G1，就全部持有现金，股票权重整行填 0，不要留下 NaN。
     """
-    # TODO 1 用 groups.eq(1) 找出成员，按行数人数，再按行相除。
-    return None
+    # print(groups.head())
+    # TODO 1 用 groups.eq(1) 标记 G1，用 sum(axis=1) 统计每天有几只。
+    # 提示：用 div(..., axis=0) 按日期对齐除数，注意处理数量为 0 的行。
+    mask = groups.eq(1)
+    count = mask.sum(axis = 1)
+    weights = mask.div(count, axis = 0).fillna(0)
+    return weights
 
 
 def turnover(weights):
-    """返回每日单边换手率 Series，第一天从现金建仓，满仓记 1。
-    昨天 ABCDE，今天 ABEFG，每只 20%，换手率就是 0.4。
-    把现金也当成一列，现金权重 = 1 - 当天股票权重之和。
+    """第 2 步：从昨天的持仓调到今天的目标，需要换掉多少资金？
+
+    输入 weights 是第 1 步返回的权重表。返回按原日期索引排列的 pandas Series，
+    每天一个单边换手率。本题取买入比例和卖出比例中较大的那个，忽略股价波动。
+
+    第一天从全现金变成满仓，买入 100%，换手率为 1。
+    第二天保留 A、B、E，卖掉 C、D 共 40%，买入 F、G 共 40%。
+    这 40% 的资金从旧股票换到了新股票，单边换手率只记一次，为 0.4。
+    第三天持仓不变，换手率为 0。第四天全部卖出，换手率为 1。
+
+    计算时把现金也当成一列，现金权重 = 1 - 当天股票权重之和。
     """
     # TODO 2 股票权重变化绝对值之和，加上现金变化绝对值，再除以 2。
     # 提示：前一天股票权重用 shift(1, fill_value=0)，现金初值为 1。
-    return None
+    stock_change = (weights - weights.shift(1, fill_value=0)).abs().sum(axis=1)
+    cash = 1 - weights.sum(axis=1)
+    cash_change = (cash - cash.shift(1, fill_value=1)).abs()
+    turn_over = (stock_change + cash_change) / 2
+    return turn_over
 
 
 def net_return(gross, bought, sold, fee=0.001):
-    """输入毛收益率、买入比例、卖出比例三个 Series，返回净收益率 Series。
-    fee 是单边费率。买卖各 40% 时，两边分别扣费。首次建仓只扣买入费。
+    """第 3 步：买卖都要交手续费，最后实际赚了多少？
+
+    程序已算好三个按日期排列的 Series。gross 是扣费前的日收益率，
+    bought 和 sold 分别是当天买入金额、卖出金额占总资金的比例。
+    fee 默认是 0.001，即每交易 1000 元收 1 元。买入和卖出分别收费。
+
+    以第二天为例，假设本金为 100 万元，gross 为 0.001681，毛收益为 1681 元。
+    bought 和 sold 都是 0.4，买入 40 万元收 400 元，卖出 40 万元也收 400 元。
+    扣费后赚 881 元，所以这一天应返回 881 / 1000000 = 0.000881。
+
+    返回与 gross 索引相同的每日净收益率 Series。只买或只卖时只扣一边的费用。
     """
+
     # TODO 3 从 gross 中扣除买入和卖出手续费。比例均用小数。
-    return None
+    return gross - bought * fee - sold * fee
 
 
 def check_examples(make_weights, calc_turnover, calc_net):
