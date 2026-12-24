@@ -14,7 +14,9 @@ def my_score(reversal, stability):
     TODO 1 两项各占一半。A 的两项是 1 和 0.25，综合分应为 0.625。
     提示：两个 Series 可以直接相加，然后除以 2。
     """
-    return None
+    score = (reversal + stability) / 2
+    return score
+
 
 
 def pick(score):
@@ -22,7 +24,7 @@ def pick(score):
     TODO 2 例如 B 得 0.875，A 得 0.625，C 得 0.5，应返回 ['B', 'A']。
     提示：用 nlargest(2) 取前两名，再用 .index.tolist() 获取代码。
     """
-    return None
+    return score.nlargest(2).index.tolist()
 
 
 def reference_score(reversal, stability):

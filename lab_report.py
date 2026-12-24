@@ -85,7 +85,7 @@ def write_report(runs, output, lookback, count, interval, cash, fee):
         summary[col] = summary[col].map(fmt.format)
     chart = figure(x_axis_type="datetime", height=390, sizing_mode="stretch_width",
                    tools="xpan,xwheel_zoom,reset,save", toolbar_location="above")
-    for name, color in zip(nav, ["#007563", "#b95319", "#4854c4", "#687683"]):
+    for name, color in zip(nav, ["#007563", "#b95319", "#ad3671", "#4854c4", "#687683"]):
         chart.line(nav.index, nav[name] / 10000, color=color, line_width=2, legend_label=name)
     chart.yaxis.axis_label = "账户资产（万元）"
     chart.yaxis.formatter = NumeralTickFormatter(format="0,0.0")
@@ -101,7 +101,8 @@ def write_report(runs, output, lookback, count, interval, cash, fee):
     <h1>同样的本金，换个选股方法会怎样？</h1>
     <p>本金 {cash:,.0f} 元 · 回看 {lookback} 日 · 目标 {count} 只 · 每 {interval} 个交易日选股 · 买卖各 {fee:.3%}</p>
     <section>{summary.to_html(border=0)}</section>
-    <p>反转选近期涨幅最低的股票，动量选涨幅最高的股票。双因子给反转和近 20 日低波动各一半分数。</p>
+    <p>反转选近期涨幅最低的股票，动量选涨幅最高的股票。低波动选近 20 日涨跌最平稳的股票。
+    双因子用你写的 my_score 合并反转和稳定性排名。对比低波动和双因子两行，看看加入反转分后发生了什么。</p>
     <h2>账户走势</h2>点击图例可隐藏或恢复一条曲线。
     """
     end = f"""<h2>逐年收益</h2><section>{yearly.to_html(border=0, float_format=lambda x:f'{x:+.2%}')}</section>
